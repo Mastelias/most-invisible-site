@@ -52,11 +52,21 @@ const bodyHtml =
 function slugifyId(text: string): string {
   return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 }
+function decodeEntities(s: string): string {
+  return s
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#x27;/gi, "'").replace(/&#39;/gi, "'").replace(/&apos;/gi, "'")
+    .replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
+    .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(parseInt(n, 10)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
+}
 const tocEntries: { id: string; text: string }[] = [];
-const bodyHtmlWithAnchors = bodyHtml.replace(/<h2>([^<]*)<\/h2>/gi, (_, text) => {
+const bodyHtmlWithAnchors = bodyHtml.replace(/<h2>([^<]*)<\/h2>/gi, (_, raw) => {
+  const text = decodeEntities(raw);
   const id = slugifyId(text);
   tocEntries.push({ id, text });
-  return `<h2 id="${id}">${text}</h2>`;
+  return `<h2 id="${id}">${raw}</h2>`;
 });
 
 // ─── Read Next — keyword scoring from title + excerpt ────────────────────────
@@ -94,7 +104,7 @@ const readNextCols = [1, 2, 4];
   title={metaTitle}
   description={metaDescription}
   bodyClass="page-article"
-  styles={["/blog.css?v=1", "/blog-article.css?v=6"]}
+  styles={["/blog.css?v=1", "/blog-article.css?v=7"]}
   ogImage={post.coverImage ?? "/uploads/Design Template showcase.webp"}
   ogType="article"
   articlePublishedTime={post.rawDate}
@@ -117,12 +127,6 @@ const readNextCols = [1, 2, 4];
 
   <!-- ══ ARTICLE BODY ══════════════════════════════════════════════════ -->
   <section class="ba-body" data-screen-label="02 Article Body">
-    {post.coverImage ? (
-      <div class="ba-body__cover-placeholder" style={`background-image:url(${post.coverImage}); background-size:cover; background-position:center;`}></div>
-    ) : (
-      <div class={`ba-body__cover-placeholder ${post.coverStyle}`}></div>
-    )}
-
     {tocEntries.length >= 3 && (
       <nav class="ba-toc" aria-label="Table of contents">
         <span class="ba-toc__label">Contents</span>
